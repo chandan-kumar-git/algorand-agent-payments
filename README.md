@@ -1,71 +1,59 @@
 <div align="center">
 
-<img src="docs/brand/wordmark.webp" alt="EMF Dashboard: Algorand AI Orchestration" width="100%">
+<img src="docs/screenshots/running.webp" alt="Agent Payments: four capsules have passed one gate and reached the four services" width="100%">
 
-**Pay once. Orchestrate everything.** One request coordinates several paid AI endpoints on Algorand, with each step settled as its own micro-payment.
+# Agent Payments on Algorand
 
-[Live demo](https://algorand-agent-payments.vercel.app)
+**Four services answer your question. Each is paid in test USDC, in one group that goes through whole or not at all.**
 
-<img src="docs/screenshots/hero.webp" alt="EMF hero: Pay once. Orchestrate everything." width="100%">
+[Live site](https://algorand-agent-payments.vercel.app)
 
 </div>
 
-## What it shows
+## What it does
 
-An interactive demo of what [x402](https://x402.org)-style micro-payments could look like for multi-step AI workflows. A simulated research agent runs four steps. Each step is an independently priced API call, paid in USDC on Algorand testnet:
-
-| Step | Service | Price |
+| Service | Work it does | Price |
 |---|---|---|
-| 01 | Search API | 0.01 USDC |
-| 02 | Scraper API | 0.02 USDC |
-| 03 | Summarizer API | 0.01 USDC |
-| 04 | Report Writer | 0.03 USDC |
+| Search | Finds pages on Wikipedia | 0.01 |
+| Reader | Reads the best three | 0.02 |
+| Summariser | Picks the key sentences | 0.01 |
+| Report writer | Puts them together with sources and papers from Crossref | 0.03 |
 
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/running.webp" alt="Research agent input"></td>
-    <td width="50%"><img src="docs/screenshots/settled.webp" alt="Live execution"></td>
-  </tr>
-  <tr>
-    <td><b>Start a workflow.</b> Type a research query or pick a preset (EV Market 2026, AI Trends, Competitor Analysis).</td>
-    <td><b>Live execution.</b> Each step moves Pending → Paying → Settled with a simulated transaction hash. Total: 0.07 USDC.</td>
-  </tr>
-</table>
+- **Rehearse free:** no wallet needed. The services do the real work, and TestNet checks the four payments as a group without sending them.
+- **Pay with a wallet:** connect Pera on TestNet and approve once. The receipt links to all four transactions.
+- **All or none:** tick *Make the summariser fail* to see the payments come back.
 
-- **Atomic rollback**: switch on *Simulate failure* and a step fails mid-run. The earlier steps roll back and the total charge returns to 0.00 USDC, so settlement is all-or-nothing.
-- **Unified receipt**: once the run completes, every micro-settlement is combined into one itemised receipt with a master hash.
-- **Cost breakdown**: a per-step chart of what was paid for.
+<img src="docs/screenshots/settled.webp" alt="A finished report beside its rehearsal receipt" width="100%">
 
-All payments in this demo are simulated; no wallet or testnet transaction is involved.
+## How a paid run works
 
-## Why Algorand
+1. The browser asks for a report. The server answers `402 Payment Required` with a quote.
+2. The wallet signs four transfers bound into one [atomic group](https://dev.algorand.co/concepts/transactions/atomic-txn-groups/).
+3. The browser sends the signed group in an `X-Payment` header. The server checks the amounts, receiver, token, network, question and signatures, and asks TestNet whether the group would succeed.
+4. The services do their work.
+5. Only then does the server send the group. If a service failed, it is never sent.
 
-Fast finality and low fees make per-request payments practical. Instead of a subscription or one bulk payment, each API call in a multi-step workflow can settle on its own.
+This follows the idea of [x402](https://x402.org), but it is not a full implementation of that protocol.
 
-## Tech stack
+## Good to know
 
-Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Framer Motion, Recharts, Lucide icons.
+- TestNet only. Test tokens have no value.
+- The site holds no private key. Payments go to the account that issues test USDC, unless `PAY_TO` is set to another address that can hold it.
+- You trust the server to run the services before it sends the group. A smart contract would be needed to remove that trust.
+- Reports quote sentences chosen by a scoring rule. No language model is used.
 
-## Run locally
+## Run it
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000
-npm run build      # production build
-npm run lint
+npm run dev      # http://localhost:9003
+npm test
+node tests/live.mjs   # signs with an empty throwaway account and shows the refusal
 ```
 
-## Project structure
-
 ```
-src/
-  app/
-    layout.tsx
-    page.tsx                    the dashboard page
-  components/
-    Hero.tsx                    landing hero
-    WorkflowInput.tsx           research query input and presets
-    LiveWorkflowExecution.tsx   step-by-step payment simulation
-    UnifiedReceipt.tsx          combined settlement receipt
-    CostBreakdown.tsx           per-step cost chart
+src/pay        prices, the payment group and its checks
+src/services   search, reader, summariser, report writer
+src/app/api    the 402 endpoint
+src/ui         the 3D tube post (three.js), form, wallet and receipt
 ```

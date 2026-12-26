@@ -1,36 +1,11 @@
-import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
-import "./globals.css";
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-});
-
-const playfair = Playfair_Display({
-  variable: "--font-playfair",
-  subsets: ["latin"],
-});
+import type { Metadata, Viewport } from 'next'
+import '@fontsource-variable/geologica/wght.css'
+import './globals.css'
 
 export const metadata: Metadata = {
-  title: "EMF | Pay once. Orchestrate everything.",
-  description: "One request atomically coordinates multiple paid AI endpoints on Algorand.",
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en" className="scroll-smooth">
-      <body
-        className={`${inter.variable} ${playfair.variable} antialiased bg-background text-foreground`}
-      >
-        {/* Global Noise Overlay */}
-        <div className="noise-overlay"></div>
-        {children}
-      </body>
-    </html>
-  );
+  metadataBase: new URL('https://algorand-agent-payments.vercel.app'),
+  title: 'Agent Payments: four payments, all or none', description: 'Ask a question, and four small services answer it. Each is paid in test USDC on Algorand TestNet, in one group that goes through whole or not at all.',
+  openGraph: { images: ['/og.jpg'], type: 'website' }, twitter: { card: 'summary_large_image' },
 }
+export const viewport: Viewport = { themeColor: '#e6e9ec' }
+export default function Layout({ children }: { children: React.ReactNode }) { return <html lang="en"><body><a className="skip" href="#q">Skip to the question</a>{children}</body></html> }
